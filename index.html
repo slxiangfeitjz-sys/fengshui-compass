@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>周易风水罗盘 · 命理推算</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family:"Microsoft YaHei","SimSun","Noto Serif SC",serif;
+            background: linear-gradient(135deg,#0a0a0a 0%,#1a1a2e 30%,#16213e 60%,#0a0a0a 100%);
+            min-height:100vh; color:#e8dcc8; overflow-x:hidden;
+        }
+        .stars { position:fixed; top:0;left:0; width:100%;height:100%; pointer-events:none; z-index:0; }
+        .star { position:absolute; width:2px;height:2px; background:#fff; border-radius:50%; animation:twinkle 3s ease-in-out infinite; }
+        @keyframes twinkle { 0%,100%{opacity:0.2;} 50%{opacity:1;} }
+        .container { position:relative; z-index:1; max-width:1100px; margin:0 auto; padding:20px; }
+        .header { text-align:center; padding:30px 0; }
+        .header h1 { font-size:2.5em; color:#d4af37; text-shadow:0 0 20px rgba(212,175,55,0.5),0 0 40px rgba(212,175,55,0.2); letter-spacing:8px; margin-bottom:10px; }
+        .header .subtitle { color:#888; font-size:0.9em; letter-spacing:3px; }
+
+        .input-panel { background:rgba(20,20,40,0.8); border:1px solid rgba(212,175,55,0.3); border-radius:12px; padding:30px; margin:20px auto; max-width:500px; box-shadow:0 0 30px rgba(212,175,55,0.1); }
+        .input-panel h2 { text-align:center; color:#d4af37; margin-bottom:20px; font-size:1.3em; }
+        .form-group { margin-bottom:18px; }
+        .form-group label { display:block; margin-bottom:6px; color:#c0b080; font-size:0.9em; }
+        .form-group input, .form-group select { width:100%; padding:10px 14px; border:1px solid rgba(212,175,55,0.4); border-radius:6px; background:rgba(0,0,0,0.5); color:#e8dcc8; font-size:1em; font-family:inherit; outline:none; transition:border-color 0.3s; }
+        .form-group input:focus, .form-group select:focus { border-color:#d4af37; box-shadow:0 0 10px rgba(212,175,55,0.2); }
+        .form-row { display:grid; grid-template-columns:1fr 1fr; gap:15px; }
+        .btn-divine { width:100%; padding:14px; margin-top:10px; border:2px solid #d4af37; border-radius:8px; background:linear-gradient(135deg,rgba(212,175,55,0.2),rgba(139,90,43,0.3)); color:#d4af37; font-size:1.1em; font-family:inherit; letter-spacing:4px; cursor:pointer; transition:all 0.3s; }
+        .btn-divine:hover { background:linear-gradient(135deg,rgba(212,175,55,0.4),rgba(139,90,43,0.5)); box-shadow:0 0 20px rgba(212,175,55,0.3); transform:translateY(-2px); }
+
+        .compass-area { display:none; text-align:center; margin:30px 0; }
+        .compass-area.show { display:block; animation:fadeIn 1s ease; }
+        @keyframes fadeIn { from{opacity:0;transform:translateY(20px);} to{opacity:1;transform:translateY(0);} }
+        .compass-wrapper { position:relative; width:380px; height:380px; margin:0 auto; }
+        .compass-layer { position:absolute; top:50%;left:50%; transform:translate(-50%,-50%); border-radius:50%; }
+        .compass-outer { width:380px;height:380px; border:3px solid #d4af37; box-shadow:0 0 30px rgba(212,175,55,0.3),inset 0 0 30px rgba(212,175,55,0.1); }
+        .compass-outer.spin { animation:spinCW 4s ease-out forwards; }
+        .compass-bagua { width:300px;height:300px; border:2px solid #c0a060; }
+        .compass-bagua.spin { animation:spinCCW 4s ease-out forwards; }
+        .compass-inner { width:200px;height:200px; border:2px solid #d4af37; }
+        .compass-inner.spin { animation:spinCW 4s ease-out forwards; }
+        .compass-center { width:80px;height:80px; background:radial-gradient(circle,#1a1a2e 30%,#0a0a0a 100%); border:3px solid #d4af37; display:flex; align-items:center; justify-content:center; font-size:2em; color:#d4af37; text-shadow:0 0 10px rgba(212,175,55,0.8); }
+        .bagua-symbol { position:absolute; font-size:1.6em; color:#d4af37; text-shadow:0 0 5px rgba(212,175,55,0.6); font-weight:bold; }
+        .bagua-name { position:absolute; font-size:0.85em; color:#c0a060; }
+        .ganzhi-mark { position:absolute; font-size:0.75em; color:#a09070; }
+        .compass-needle { position:absolute; top:50%;left:50%; width:4px; height:170px; background:linear-gradient(to top,#d4af37,transparent); transform-origin:bottom center; transform:translate(-50%,-100%); border-radius:2px; z-index:10; }
+        .compass-needle::after { content:''; position:absolute; top:0;left:50%; transform:translateX(-50%); border-left:8px solid transparent; border-right:8px solid transparent; border-bottom:16px solid #d4af37; }
+        .compass-needle.spin { animation:needleSpin 4s ease-out forwards; }
+        @keyframes spinCW { 0%{transform:translate(-50%,-50%) rotate(0deg);} 100%{transform:translate(-50%,-50%) rotate(720deg);} }
+        @keyframes spinCCW { 0%{transform:translate(-50%,-50%) rotate(0deg);} 100%{transform:translate(-50%,-50%) rotate(-720deg);} }
+        @keyframes needleSpin { 0%{transform:translate(-50%,-100%) rotate(0deg);} 100%{transform:translate(-50%,-100%) rotate(720deg);} }
+
+        .result-panel { display:none; background:rgba(20,20,40,0.9); border:1px solid rgba(212,175,55,0.3); border-radius:12px; padding:30px; margin-top:30px; box-shadow:0 0 40px rgba(212,175,55,0.15); }
+        .result-panel.show { display:block; animation:fadeIn 1.5s ease; }
+        .result-panel h2 { text-align:center; color:#d4af37; margin-bottom:25px; font-size:1.5em; letter-spacing:4px; }
+
+        .section-title { text-align:center; color:#d4af37; margin:25px 0 15px; font-size:1.2em; letter-spacing:3px; }
+        .divider { height:1px; background:linear-gradient(to right,transparent,rgba(212,175,55,0.4),transparent); margin:20px 0; }
+
+        .bazi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:25px; text-align:center; }
+        .pillar { background:rgba(0,0,0,0.4); border:1px solid rgba(212,175,55,0.3); border-radius:8px; padding:12px 5px; }
+        .pillar .label { font-size:0.7em; color:#888; margin-bottom:5px; }
+        .pillar .gan { font-size:1.3em; color:#d4af37; font-weight:bold; }
+        .pillar .zhi { font-size:1.3em; color:#c0a060; font-weight:bold; margin-top:3px; }
+        .pillar .shishen { font-size:0.75em; color:#a0a0c0; margin-top:4px; }
+        .pillar .canggan { font-size:0.7em; color:#707090; margin-top:2px; }
+
+        .stat-row { display:flex; justify-content:center; gap:15px; flex-wrap:wrap; margin:15px 0; }
+        .stat-item { text-align:center; padding:8px 14px; border-radius:20px; font-size:0.9em; }
+        .stat-jin { background:rgba(212,175,55,0.15); color:#d4af37; }
+        .stat-mu { background:rgba(50,150,50,0.15); color:#7dd87d; }
+        .stat-shui { background:rgba(50,100,200,0.15); color:#6aa8f0; }
+        .stat-huo { background:rgba(200,60,60,0.15); color:#e07070; }
+        .stat-tu { background:rgba(150,100,50,0.15); color:#c8a070; }
+
+        .lucky-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:15px 0; }
+        .lucky-item { text-align:center; padding:12px; background:rgba(0,0,0,0.3); border-radius:6px; }
+        .lucky-item .lab { font-size:0.75em; color:#888; }
+        .lucky-item .val { font-size:1em; color:#d4af37; margin-top:5px; }
+
+        .fortune-block { margin-bottom:18px; padding:18px; background:rgba(0,0,0,0.25); border-radius:10px; border-left:3px solid #d4af37; }
+        .fortune-block h3 { color:#d4af37; margin-bottom:10px; font-size:1.05em; }
+        .fortune-block p { line-height:1.85; color:#c8c0a8; text-align:justify; font-size:0.95em; }
+        .fortune-block .highlight { color:#e8c050; font-weight:bold; }
+        .fortune-block .quote { color:#a0a0c0; font-style:italic; margin:8px 0; padding:8px 12px; border-left:2px solid rgba(212,175,55,0.3); background:rgba(212,175,55,0.05); }
+
+        .dayun-list { margin-top:10px; }
+        .dayun-item { display:flex; align-items:center; padding:10px 12px; margin-bottom:6px; background:rgba(0,0,0,0.3); border-radius:6px; border-left:3px solid rgba(212,175,55,0.4); }
+        .dayun-item .age { min-width:60px; color:#d4af37; font-weight:bold; font-size:0.9em; }
+        .dayun-item .gz { min-width:60px; color:#c0a060; font-size:0.95em; }
+        .dayun-item .desc { flex:1; color:#a0a0b0; font-size:0.85em; padding-left:10px; }
+
+        .poem { text-align:center; margin:25px 0; padding:20px; background:rgba(212,175,55,0.06); border-radius:10px; border:1px solid rgba(212,175,55,0.15); }
+        .poem p { color:#c8b070; font-size:1.05em; line-height:2; font-style:italic; letter-spacing:1px; }
+
+        .divining { display:none; text-align:center; padding:40px; color:#d4af37; }
+        .divining.show { display:block; }
+        .divining-text { font-size:1.2em; letter-spacing:3px; animation:pulse 1.5s ease-in-out infinite; }
+        @keyframes pulse { 0%,100%{opacity:0.4;} 50%{opacity:1;} }
+
+        @media(max-width:768px) {
+            .header h1 { font-size:1.8em; letter-spacing:4px; }
+            .compass-wrapper { width:300px;height:300px; }
+            .compass-outer { width:300px;height:300px; }
+            .compass-bagua { width:240px;height:240px; }
+            .compass-inner { width:160px;height:160px; }
+            .compass-center { width:60px;height:60px; font-size:1.5em; }
+            .bazi-grid { grid-template-columns:repeat(2,1fr); }
+            .lucky-grid { grid-template-columns:1fr; }
+            .form-row { grid-template-columns:1fr; }
+            .dayun-item { flex-direction:column; align-items:flex-start; }
+            .dayun-item .desc { padding-left:0; padding-top:4px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars" id="stars"></div>
+    <div class="container">
+        <div class="header">
+            <h1>☯ 周易风水罗盘 ☯</h1>
+            <p class="subtitle">先天八卦 · 后天命理 · 一生命运</p>
+        </div>
+
+        <div class="input-panel" id="inputPanel">
+            <h2>📝 请输入您的生辰信息</h2>
+            <form id="divineForm">
+                <div class="form-row">
+                    <div class="form-group"><label>出生年份</label><input type="number" id="birthYear" min="1900" max="2100" required placeholder="如:1990"></div>
+                    <div class="form-group"><label>出生月份</label><input type="number" id="birthMonth" min="1" max="12" required placeholder="如:5"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>出生日期</label><input type="number" id="birthDay" min="1" max="31" required placeholder="如:15"></div>
+                    <div class="form-group"><label>出生时辰 (可选)</label><select id="birthHour"><option value="-1">未知</option><option value="0">子时 23-1</option><option value="1">丑时 1-3</option><option value="2">寅时 3-5</option><option value="3">卯时 5-7</option><option value="4">辰时 7-9</option><option value="5">巳时 9-11</option><option value="6">午时 11-13</option><option value="7">未时 13-15</option><option value="8">申时 15-17</option><option value="9">酉时 17-19</option><option value="10">戌时 19-21</option><option value="11">亥时 21-23</option></select></div>
+                </div>
+                <div class="form-group"><label>性别</label><select id="gender" required><option value="">请选择</option><option value="male">男</option><option value="female">女</option></select></div>
+                <button type="submit" class="btn-divine">🔮 开始推算</button>
+            </form>
+        </div>
+
+        <div class="divining" id="divining">
+            <div class="compass-wrapper" style="margin:20px auto;">
+                <div class="compass-layer compass-outer" id="spinOuter"></div>
+                <div class="compass-layer compass-bagua" id="spinBagua"></div>
+                <div class="compass-layer compass-inner" id="spinInner"></div>
+                <div class="compass-layer compass-center">☯</div>
+            </div>
+            <p class="divining-text">罗盘运转中 · 推算天机...</p>
+        </div>
+
+        <div class="compass-area" id="compassArea">
+            <div class="compass-wrapper" id="compassWrapper">
+                <div class="compass-layer compass-outer" id="outerRing"></div>
+                <div class="compass-layer compass-bagua" id="baguaRing"></div>
+                <div class="compass-layer compass-inner" id="innerRing"></div>
+                <div class="compass-layer compass-center" id="centerSymbol">☯</div>
+                <div class="compass-needle" id="needle"></div>
+            </div>
+        </div>
+
+        <div class="result-panel" id="resultPanel"></div>
+    </div>
+
+<script>
+// ============================================================
+// 星空背景
+// ============================================================
+const starsContainer = document.getElementById('stars');
+for(let i=0;i<80;i++){
+    const s=document.createElement('div'); s.className='star';
+    s.style.left=Math.random()*100+'%'; s.style.top=Math.random()*100+'%';
+    s.style.animationDelay=Math.random()*3+'s';
+    s.style.width=s.style.height=(Math.random()*2+1)+'px';
+    starsContainer.appendChild(s);
+}
+
+// ============================================================
+// 基础数据
+// ============================================================
+const TG=["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
+const DZ=["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+const WX_G={"甲":"木","乙":"木","丙":"火","丁":"火","戊":"土","己":"土","庚":"金","辛":"金","壬":"水","癸":"水"};
+const WX_Z={"子":"水","丑":"土","寅":"木","卯":"木","辰":"土","巳":"火","午":"火","未":"土","申":"金","酉":"金","戌":"土","亥":"水"};
+const CG={"子":["癸"],"丑":["己","癸","辛"],"寅":["甲","丙","戊"],"卯":["乙"],"辰":["戊","乙","癸"],"巳":["丙","庚","戊"],"午":["丁","己"],"未":["己","丁","乙"],"申":["庚","壬","戊"],"酉":["辛"],"戌":["戊","辛","丁"],"亥":["壬","甲"]};
+const TG_YINYANG=[1,0,1,0,1,0,1,0,1,0]; // 阳=1 阴=0
+const WX_ORDER=["木","火","土","金","水"];
+const WX_Sheng=["木","火","土","金","水","木"]; // 生克链
+
+// 十神关系：以日干为中心，看其他天干是什么十神
+function getShiShen(riGan, targetGan){
+    if(targetGan===riGan) return "比肩";
+    const riWX=WX_G[riGan], riYY=TG_YINYANG[TG.indexOf(riGan)];
+    const taWX=WX_G[targetGan], taYY=TG_YINYANG[TG.indexOf(targetGan)];
+    const riIdx=WX_ORDER.indexOf(riWX), taIdx=WX_ORDER.indexOf(taWX);
+    const sameYY=(riYY===taYY);
+    // 生我
+    if((taIdx+1)%5===riIdx){
+        return sameYY?"偏印":"正印";
+    }
+    // 我生
+    if((riIdx+1)%5===taIdx){
+        return sameYY?"食神":"伤官";
+    }
+    // 克我
+    if((taIdx+2)%5===riIdx){
+        return sameYY?"七杀":"正官";
+    }
+    // 我克
+    if((riIdx+2)%5===taIdx){
+        return sameYY?"偏财":"正财";
+    }
+    // 同五行不同阴阳
+    return sameYY?"比肩":"劫财";
+}
+
+function getYearGZ(y){
+    return {gan:TG[(y-4)%10], zhi:DZ[(y-4)%12]};
+}
+function getMonthGZ(y,m){
+    const yearGan=TG[(y-4)%10];
+    const starts={"甲":2,"己":2,"乙":14,"庚":14,"丙":26,"辛":26,"丁":38,"壬":38,"戊":50,"癸":50};
+    const start=starts[yearGan];
+    const ganIdx=(start+m-1)%10;
+    const zhiIdx=(m+1)%12;
+    return {gan:TG[ganIdx], zhi:DZ[zhiIdx]};
+}
+function getDayGZ(y,m,d){
+    const base=new Date(1900,0,31);
+    const target=new Date(y,m-1,d);
+    const diff=Math.floor((target-base)/(86400000));
+    return {gan:TG[(diff+6)%10], zhi:DZ[(diff+8)%12]};
+}
+function getHourGZ(dayGan,hour){
+    if(hour<0) return {gan:"?",zhi:"?"};
+    const dIdx=TG.indexOf(dayGan);
+    const starts=[0,2,4,6,8,0,2,4,6,8];
+    const ganIdx=(starts[dIdx]+hour)%10;
+    return {gan:TG[ganIdx], zhi:DZ[hour%12]};
+}
+
+// ============================================================
+// 大运推算
+// ============================================================
+function getDayun(yearGZ, monthGZ, gender){
+    const yearYY=TG_YINYANG[TG.indexOf(yearGZ.gan)];
+    const isMale=(gender==="male");
+    const forward=(yearYY===1 && isMale) || (yearYY===0 && !isMale);
+    const startGanIdx=TG.indexOf(monthGZ.gan);
+    const startZhiIdx=DZ.indexOf(monthGZ.zhi);
+    const dayun=[];
+    let startAge=3;
+    for(let i=0;i<10;i++){
+        let gIdx,zIdx;
+        if(forward){
+            gIdx=(startGanIdx+i+1)%10;
+            zIdx=(startZhiIdx+i+1)%12;
+        }else{
+            gIdx=(startGanIdx-i-1+10)%10;
+            zIdx=(startZhiIdx-i-1+12)%12;
+        }
+        dayun.push({
+            gan:TG[gIdx], zhi:DZ[zIdx],
+            ageStart:startAge+i*10, ageEnd:startAge+i*10+9,
+            ganWX:WX_G[TG[gIdx]], zhiWX:WX_Z[DZ[zIdx]]
+        });
+    }
+    return dayun;
+}
+
+// ============================================================
+// 格局分析
+// ============================================================
+function analyzeMingju(bazi){
+    const riGan=bazi.day.gan;
+    const riWX=WX_G[riGan];
+    const wuxingCount={"金":0,"木":0,"水":0,"火":0,"土":0};
+    const allGanZhi=[bazi.year, bazi.month, bazi.day, bazi.hour];
+    allGanZhi.forEach(p=>{
+        if(p.gan!=="?") wuxingCount[WX_G[p.gan]]=(wuxingCount[WX_G[p.gan]]||0)+1;
+        if(p.zhi!=="?") wuxingCount[WX_Z[p.zhi]]=(wuxingCount[WX_Z[p.zhi]]||0)+1;
+        if(p.zhi!=="?" && CG[p.zhi]){
+            CG[p.zhi].forEach(cg=>{
+                wuxingCount[WX_G[cg]]=(wuxingCount[WX_G[cg]]||0)+0.5;
+            });
+        }
+    });
+
+    const riCount=wuxingCount[riWX];
+    const total=Object.values(wuxingCount).reduce((a,b)=>a+b,0);
+    const riRatio=riCount/total;
+    let bodyStrength=riRatio>0.28?"身强":riRatio<0.18?"身弱":"中和";
+
+    const yueWX=WX_Z[bazi.month.zhi];
+    const yueSheng=[riWX,WX_ORDER[(WX_ORDER.indexOf(riWX)+1)%5]].includes(yueWX);
+    const yueBi=[riWX].includes(yueWX);
+
+    let geju="普通格", gejuDesc="", keyGod="";
+    const monthGanShiShen=getShiShen(riGan, bazi.month.gan);
+    const shiShens=allGanZhi.map(p=>p.gan!=="?"?getShiShen(riGan,p.gan):"").filter(x=>x);
+    const cangShiShens=[];
+    allGanZhi.forEach(p=>{
+        if(p.zhi!=="?" && CG[p.zhi]){
+            CG[p.zhi].forEach(cg=>cangShiShens.push(getShiShen(riGan,cg)));
+        }
+    });
+    const allShiShens=[...shiShens,...cangShiShens];
+    const countSS={};
+    allShiShens.forEach(s=>countSS[s]=(countSS[s]||0)+1);
+
+    const yueCang=CG[bazi.month.zhi]||[];
+    const zhuQiSS=yueCang.length>0?getShiShen(riGan,yueCang[0]):"";
+
+    if(["偏财","正财"].includes(zhuQiSS)){
+        geju="财格"; keyGod="财";
+        if(countSS["正印"]>=2 || countSS["偏印"]>=2) geju="财格配印";
+        else if(countSS["正官"]>=1 || countSS["七杀"]>=1) geju="财官格";
+        else if(countSS["食神"]>=1 || countSS["伤官"]>=1) geju="食伤生财格";
+    }else if(["正官","七杀"].includes(zhuQiSS)){
+        geju="官格"; keyGod="官";
+        if(countSS["正印"]>=1 || countSS["偏印"]>=1) geju="官印相生格";
+    }else if(["正印","偏印"].includes(zhuQiSS)){
+        geju="印格"; keyGod="印";
+        if(countSS["正官"]>=1) geju="官印相生格";
+        else if(countSS["食神"]>=1 || countSS["伤官"]>=1) geju="印绶格";
+    }else if(["食神","伤官"].includes(zhuQiSS)){
+        geju="食伤格"; keyGod="食伤";
+        if(countSS["财"]>=1) geju="食伤生财格";
+    }else if(["比肩","劫财"].includes(zhuQiSS)){
+        geju="建禄格/羊刃格"; keyGod="比劫";
+    }
+
+    return {wuxingCount, bodyStrength, geju, yueWX, riWX, countSS, zhuQiSS, keyGod};
+}
+
+// ============================================================
+// 详细命运解析
+// ============================================================
+function getDetailedAnalysis(bazi, mingju, gender, dayun){
+    const riGan=bazi.day.gan;
+    const riWX=WX_G[riGan];
+    const geju=mingju.geju;
+    const bs=mingju.bodyStrength;
+    const wx=mingju.wuxingCount;
+
+    const sections=[];
+
+    sections.push({
+        title:"📜 命盘总览",
+        html: generateBaziOverview(bazi, mingju)
+    });
+
+    sections.push({
+        title:"🌊 命局核心",
+        html: generateCoreAnalysis(bazi, mingju, gender)
+    });
+
+    sections.push({
+        title:"🔮 大运与启示",
+        html: generateDayunAnalysis(dayun, mingju, bazi)
+    });
+
+    sections.push({
+        title:"💡 关键建议",
+        html: generateAdvice(mingju, gender, bazi)
+    });
+
+    sections.push({
+        title:"📖 地支藏干详解",
+        html: generateCangganDetail(bazi)
+    });
+
+    sections.push({
+        title:"🎋 命语",
+        isPoem:true,
+        html: generatePoem(mingju, bazi)
+    });
+
+    return sections;
+}
+
+function generateBaziOverview(bazi, mingju){
+    const riGan=bazi.day.gan;
+    const pillars=[
+        {l:"年柱",...bazi.year,ss:getShiShen(riGan,bazi.year.gan)},
+        {l:"月柱",...bazi.month,ss:getShiShen(riGan,bazi.month.gan)},
+        {l:"日柱",...bazi.day,ss:"日主"},
+        {l:"时柱",...bazi.hour,ss:bazi.hour.gan!=="?"?getShiShen(riGan,bazi.hour.gan):"?"}
+    ];
+    let html=`<div class="bazi-grid">`;
+    pillars.forEach(p=>{
+        const cg=p.zhi!=="?"?CG[p.zhi].join(" "):"";
+        html+=`<div class="pillar"><div class="label">${p.l}</div><div class="gan">${p.gan}</div><div class="zhi">${p.zhi}</div><div class="shishen">${p.ss}</div>${cg?`<div class="canggan">藏: ${cg}</div>`:""}</div>`;
+    });
+    html+=`</div>`;
+
+    const wx=mingju.wuxingCount;
+    html+=`<div class="stat-row">`;
+    WX_ORDER.forEach(w=>{
+        const n=wx[w]||0;
+        const cls={"金":"stat-jin","木":"stat-mu","水":"stat-shui","火":"stat-huo","土":"stat-tu"}[w];
+        html+=`<div class="stat-item ${cls}">${w}(${n.toFixed(1)})</div>`;
+    });
+    html+=`</div>`;
+
+    const mainWXArr=Object.entries(wx).sort((a,b)=>b[1]-a[1]);
+    const mainWX=mainWXArr[0][0];
+    const wxIdx=WX_ORDER.indexOf(mainWX);
+    const colors=["青绿","红紫","黄褐","白金","黑蓝"];
+    const dirs=["东","南","中","西","北"];
+    const nums=["3,8","2,7","5,0","4,9","1,6"];
+    html+=`<div class="lucky-grid">
+        <div class="lucky-item"><div class="lab">本命五行</div><div class="val">${mingju.riWX}</div></div>
+        <div class="lucky-item"><div class="lab">身强身弱</div><div class="val">${mingju.bodyStrength}</div></div>
+        <div class="lucky-item"><div class="lab">格局</div><div class="val">${mingju.geju}</div></div>
+        <div class="lucky-item"><div class="lab">幸运色</div><div class="val">${colors[wxIdx]}</div></div>
+        <div class="lucky-item"><div class="lab">吉方位</div><div class="val">${dirs[wxIdx]}</div></div>
+        <div class="lucky-item"><div class="lab">幸运数</div><div class="val">${nums[wxIdx]}</div></div>
+    </div>`;
+    return html;
+}
+
+function generateCoreAnalysis(bazi, mingju, gender){
+    const riGan=bazi.day.gan;
+    const riWX=mingju.riWX;
+    const geju=mingju.geju;
+    const bs=mingju.bodyStrength;
+    const wx=mingju.wuxingCount;
+    const yueWX=mingju.yueWX;
+
+    const yueShengRi=[riWX,WX_ORDER[(WX_ORDER.indexOf(riWX)+1)%5]].includes(yueWX);
+    const yueKeRi=[WX_ORDER[(WX_ORDER.indexOf(riWX)+2)%5]].includes(yueWX);
+
+    const maxWX=Object.entries(wx).sort((a,b)=>b[1]-a[1])[0];
+    const minWX=Object.entries(wx).sort((a,b)=>a[1]-b[1])[0];
+
+    let text=``;
+
+    text+=`<p>此命局日主为<b class="highlight">${riGan}${riWX}</b>，生于<b class="highlight">${bazi.month.zhi}月</b>（五行属${yueWX}），月令${yueShengRi?"生扶":yueKeRi?"克制":"耗泄"}日主。`;
+    text+=`全局五行力量分布为：`;
+    const wxSorted=Object.entries(wx).sort((a,b)=>b[1]-a[1]);
+    wxSorted.forEach(([w,n],i)=>{
+        text+=`${w}${n.toFixed(1)}${i<wxSorted.length-1?"、":""}`;
+    });
+    text+=`。整体格局为<b class="highlight">${geju}</b>，日主<b class="highlight">${bs}</b>。</p>`;
+
+    text+=`<div class="divider"></div>`;
+
+    if(bs==="身弱"){
+        text+=`<p>日主<span class="highlight">${riGan}${riWX}</span>力量偏弱，如同舟行于波涛之上，需借力方能远航。`;
+        const hasYin=wx["金"]||0>0.5 && riWX==="木" || wx["水"]||0>0.5 && riWX==="木" ||
+                     wx["木"]||0>0.5 && riWX==="火" || wx["火"]||0>0.5 && riWX==="土" ||
+                     wx["火"]||0>0.5 && riWX==="金" || wx["土"]||0>0.5 && riWX==="金" ||
+                     wx["金"]||0>0.5 && riWX==="水" || wx["水"]||0>0.5 && riWX==="木";
+        if(hasYin){
+            text+=`幸而命局中有印星或比劫暗助，如同暗夜中的明灯，虽微弱却能指引方向。`;
+        }else{
+            text+=`命局中印星比劫皆弱，日主孤立无援，一生需更多依靠自身努力与贵人提携。`;
+        }
+        text+=`身弱之人宜求稳，不可贪大求快，步步为营方能积小胜为大胜。</p>`;
+    }else if(bs==="身强"){
+        text+=`<p>日主<span class="highlight">${riGan}${riWX}</span>根基稳固，如同参天大树，根深叶茂。`;
+        text+=`身强之人有担当之力，能承受财官之压，敢于开拓进取。`;
+        const hasCai=mingju.countSS["正财"]||mingju.countSS["偏财"];
+        const hasGuan=mingju.countSS["正官"]||mingju.countSS["七杀"];
+        if(hasCai){
+            text+=`命局中财星透干，身强能任财，一生财运不俗，善于把握机遇创造财富。`;
+        }
+        if(hasGuan){
+            text+=`官星显露，身强能担官，有领导才能，宜从政或管理。`;
+        }
+        text+=`</p>`;
+    }else{
+        text+=`<p>日主力量中和，不偏不倚，最为难得。中和之命，进退自如，既能开拓进取，又能守成安居。一生平稳顺遂，少有极端起伏，是福泽绵长之相。</p>`;
+    }
+
+    text+=`<div class="divider"></div>`;
+    if(geju.includes("财格")){
+        text+=`<p class="quote">"财格"者，以财富为人生主轴。${bs==="身弱"?"但身弱不胜财，财多反为累，需印星化财生身，方能转危为安。":bs==="身强"?"身强财旺，如同大海纳百川，财源滚滚而来，一生不缺钱财。":"财星适中，衣食无忧，需勤勉经营。"}</p>`;
+    }else if(geju.includes("官格")){
+        text+=`<p class="quote">"官格"者，以权势名望为追求。${bs==="身弱"?"身弱官重，压力山大，需印星护身，方能化压力为动力。":bs==="身强"?"身强官旺，有官运亨通之象，宜走仕途或管理之路。":"官印相生，文贵之格，适合专业技术路线。"}</p>`;
+    }else if(geju.includes("印格")){
+        text+=`<p class="quote">"印格"者，以学识智慧立身。印星为母、为学、为靠山，印旺之人聪慧好学，多有贵人相助。${bs==="身强"?"但印多身强，反主依赖，需财星破印，方能独立自强。":"身弱印旺，如沐春风，一生多得长辈提携。"}</p>`;
+    }else if(geju.includes("食伤")){
+        text+=`<p class="quote">"食伤格"者，以才华创意取胜。食伤为子女、为表达、为创造，食伤旺者聪明伶俐，多才多艺，适合文艺、技术、创意类工作。</p>`;
+    }else if(geju.includes("建禄")||geju.includes("羊刃")){
+        text+=`<p class="quote">"建禄格/羊刃格"者，性格刚强独立，自尊心极强。一生不喜依靠他人，白手起家之命。羊刃如同双刃剑，用之得当可开疆拓土，用之不当则伤己伤人。</p>`;
+    }else{
+        text+=`<p class="quote">此命局虽未形成经典大格局，但"有病方为贵，无伤不是奇"。命局中的缺陷正是您修炼的方向，通过后天的努力与修行，依然可以开创属于自己的一片天地。</p>`;
+    }
+
+    const missing=WX_ORDER.filter(w=>!wx[w] || wx[w]<0.5);
+    if(missing.length>0){
+        text+=`<div class="divider"></div>`;
+        text+=`<p>命局中<span class="highlight">${missing.join("、")}</span>偏弱或缺失，这代表人生中相应的领域可能需要更多关注：`;
+        missing.forEach(w=>{
+            if(w==="金") text+=`金主肺与魄力，缺金者需注意呼吸系统保养，行事宜果断；`;
+            if(w==="木") text+=`木主肝与仁德，缺木者需注意肝胆调养，培养宽容之心；`;
+            if(w==="水") text+=`水主肾与智慧，缺水者需注意肾脏保养，多读书明理；`;
+            if(w==="火") text+=`火主心与礼仪，缺火者需注意心血管保养，培养热情开朗；`;
+            if(w==="土") text+=`土主脾与诚信，缺土者需注意脾胃调养，培养踏实稳重；`;
+        });
+        text+=`可通过名字、方位、颜色、行业等方面进行五行补益。</p>`;
+    }
+
+    return text;
+}
+
+function generateDayunAnalysis(dayun, mingju, bazi){
+    const riWX=mingju.riWX;
+    const bs=mingju.bodyStrength;
+    const riGan=bazi.day.gan;
+    let text="";
+
+    text+=`<p>大运如人生之潮汐，十年一变，顺逆交替。您的大运如下：</p>`;
+    text+=`<div class="dayun-list">`;
+
+    const now=new Date().getFullYear();
+    const birthYear=parseInt(document.getElementById("birthYear").value)||1990;
+    const age=now-birthYear;
+
+    dayun.forEach((dy,i)=>{
+        const dySS=getShiShen(riGan, dy.gan);
+        const isCurrent=age>=dy.ageStart && age<=dy.ageEnd;
+        const borderColor=isCurrent?"border-left:3px solid #d4af37;":"border-left:3px solid rgba(212,175,55,0.2);";
+
+        let desc="";
+        const dyWX=WX_G[dy.gan];
+
+        if(bs==="身弱"){
+            if(["正印","偏印","比肩","劫财"].includes(dySS)){
+                desc="帮身有力，运势上扬，宜积极进取。";
+            }else if(["正财","偏财","正官","七杀"].includes(dySS)){
+                desc="克耗交加，压力较大，宜守不宜攻。";
+            }else{
+                desc="泄身之运，才华可展，但需注意身体。";
+            }
+        }else if(bs==="身强"){
+            if(["正财","偏财","正官","七杀","食神","伤官"].includes(dySS)){
+                desc="身强能任，财官可求，大展宏图之时。";
+            }else{
+                desc="帮身太过，反主固执，宜低调收敛。";
+            }
+        }else{
+            desc="运势平稳，顺其自然即可。";
+        }
+
+        if(dy.ageStart<=25) desc+=" 青年时期重在积累，勿急于求成。";
+        else if(dy.ageStart<=35) desc+=" 而立之年，正是打拼奋斗的黄金期。";
+        else if(dy.ageStart<=45) desc+=" 不惑之年，经验丰富，可担当大任。";
+        else if(dy.ageStart<=55) desc+=" 知天命之年，宜守成积德，培养后辈。";
+        else desc+=" 晚年运，宜修身养性，颐养天年。";
+
+        text+=`<div class="dayun-item" style="${borderColor}">
+            <span class="age">${dy.ageStart}-${dy.ageEnd}岁${isCurrent?" ★":""}</span>
+            <span class="gz">${dy.gan}${dy.zhi}</span>
+            <span class="desc">${dySS}运 · ${desc}</span>
+        </div>`;
+    });
+    text+=`</div>`;
+
+    const currentDY=dayun.find(d=>age>=d.ageStart && age<=d.ageEnd);
+    if(currentDY){
+        text+=`<div class="divider"></div>`;
+        text+=`<p><span class="highlight">当前大运提示：</span>您正行${currentDY.gan}${currentDY.zhi}大运（约${currentDY.ageStart}-${currentDY.ageEnd}岁），这是${getShiShen(riGan,currentDY.gan)}透出的大运。`;
+        const dySS=getShiShen(riGan,currentDY.gan);
+        if(["正印","偏印"].includes(dySS)){
+            text+=`印星主贵人与学识，此运易得长辈提携，适合深造学习、考取资质。把握良机，厚积薄发。`;
+        }else if(["正官","七杀"].includes(dySS)){
+            text+=`官星主事业与名望，此运事业上有晋升之机，但也伴随压力。需以实力服人，不可投机取巧。`;
+        }else if(["正财","偏财"].includes(dySS)){
+            text+=`财星主财富与机遇，此运财运亨通，但财来财去，需合理理财，不可贪心冒进。`;
+        }else if(["食神","伤官"].includes(dySS)){
+            text+=`食伤主才华与表达，此运创意迸发，适合展现才能，但也需注意言行，防口舌是非。`;
+        }else{
+            text+=`比劫主竞争与兄弟，此运人际活跃，但竞争加剧，需团结合作，不可单打独斗。`;
+        }
+        text+=`</p>`;
+    }
+
+    return text;
+}
+
+function generateAdvice(mingju, gender, bazi){
+    const riWX=mingju.riWX;
+    const bs=mingju.bodyStrength;
+    const geju=mingju.geju;
+    const wx=mingju.wuxingCount;
+    let text="";
+
+    text+=`<div class="fortune-block"><h3>💼 事业方向</h3><p>`;
+    if(geju.includes("财格")){
+        text+=`您天生对财富敏感，善于发现商机。${bs==="身弱"?"但身弱不胜财，不宜独自创业，宜与人合作，或在大平台中发挥财务、投资方面的才能。":"身强财旺，可大胆开拓，金融、贸易、投资、房地产都是您的舞台。"}`;
+    }else if(geju.includes("官格")){
+        text+=`您有领导才能与管理天赋。${bs==="身弱"?"但需先积累实力，从基层做起，稳扎稳打，不可好高骛远。":"身强官旺，宜走管理路线，政府机关、大型企业管理层都适合您。"}`;
+    }else if(geju.includes("印格")){
+        text+=`您适合以学识立身。教育、科研、文化、咨询、医疗等需要专业资质的行业是您的发展方向。印星也主贵人，一生多得长辈提携。`;
+    }else if(geju.includes("食伤")){
+        text+=`您才华横溢，创意无限。适合从事设计、艺术、传媒、技术、演艺等需要创造力的工作。食伤生财，若能将才华变现，财富自然随之而来。`;
+    }else{
+        text+=`您性格坚韧，适合技术型、专业型工作。选择一个领域深耕细作，成为该领域的专家，是您的成功之道。`;
+    }
+    text+=`</p></div>`;
+
+    text+=`<div class="fortune-block"><h3>🧘 修身养性</h3><p>`;
+    const riGan=bazi.day.gan;
+    const personalities={
+        "甲":"如参天大树，正直向上，有领导气质，但有时过于刚直，需学会柔中带刚。",
+        "乙":"如藤蔓花草，柔韧变通，善于适应，但有时优柔寡断，需培养决断力。",
+        "丙":"如太阳之火，热情开朗，光明磊落，但有时急躁冲动，需学会沉稳。",
+        "丁":"如灯烛之火，心思细腻，温柔体贴，但有时敏感多疑，需增强自信。",
+        "戊":"如高山之土，稳重踏实，诚信可靠，但有时固执己见，需学会变通。",
+        "己":"如田园之土，包容宽厚，善于协调，但有时缺乏主见，需培养独立性。",
+        "庚":"如刀剑之金，刚毅果断，重情重义，但有时过于强硬，需学会柔和。",
+        "辛":"如珠玉之金，精致细腻，追求完美，但有时计较细节，需放宽心胸。",
+        "壬":"如江河之水，智慧灵活，善于应变，但有时漂泊不定，需培养定力。",
+        "癸":"如雨露之水，温柔聪慧，善解人意，但有时消极悲观，需增强行动力。"
+    };
+    text+=personalities[riGan]||""; 
+    if(bs==="身弱"){
+        text+=` 身弱之人，内心常有不安之感，需多结交正能量的朋友，远离消耗您的人。培养一项长期坚持的运动，增强体质与信心。`;
+    }else if(bs==="身强"){
+        text+=` 身强之人，精力充沛，但需学会节制，不可过度消耗。遇事多倾听他人意见，避免因过于自信而错失良机。`;
+    }
+    text+=`</p></div>`;
+
+    text+=`<div class="fortune-block"><h3>🌿 五行调候</h3><p>`;
+    const missing=WX_ORDER.filter(w=>!wx[w] || wx[w]<0.5);
+    if(missing.length>0){
+        text+=`您命局<span class="highlight">${missing.join("、")}</span>偏弱，建议通过以下方式补益：`;
+        missing.forEach(w=>{
+            const tips={
+                "金":"佩戴金属饰品，多往西方发展，从事金融、机械相关行业，穿白色、金色衣物。",
+                "木":"多接触绿色植物，多往东方发展，从事教育、文化、医疗行业，穿青色、绿色衣物。",
+                "水":"多喝水，多往北方发展，从事物流、旅游、咨询行业，穿黑色、蓝色衣物。",
+                "火":"多晒太阳，多往南方发展，从事电子、能源、餐饮、演艺行业，穿红色、紫色衣物。",
+                "土":"多接触大地，从事房地产、建筑、农业、审计行业，穿黄色、棕色衣物。"
+            };
+            text+=`<br><span class="highlight">${w}：</span>${tips[w]}`;
+        });
+    }else{
+        text+=`您五行相对均衡，是难得的好命。保持现状，顺应天时即可。但仍需注意不同时节的养生调理，春养肝、夏养心、秋养肺、冬养肾。`;
+    }
+    text+=`</p></div>`;
+
+    return text;
+}
+
+function generateCangganDetail(bazi){
+    let text='<p>地支之中暗藏天干，称为\'藏干\'，是命局的深层密码：</p>';
+    const pillars=[bazi.year, bazi.month, bazi.day, bazi.hour];
+    const labels=["年支","月支","日支","时支"];
+    text+=`<div class="bazi-grid" style="grid-template-columns:repeat(4,1fr);">`;
+    pillars.forEach((p,i)=>{
+        if(p.zhi==="?") return;
+        const cg=CG[p.zhi];
+        const cgText=cg?cg.map(c=>`${c}(${WX_G[c]})`).join(" / "):"无";
+        text+=`<div class="pillar"><div class="label">${labels[i]} ${p.zhi}</div><div class="canggan" style="font-size:0.85em;color:#a0a0c0;">${cgText}</div></div>`;
+    });
+    text+=`</div>`;
+    text+=`<p style="margin-top:10px;font-size:0.9em;color:#a09080;">藏干中，第一个为本气（主气），力量最强；第二个为中气；第三个为余气。月令地支的藏干本气对格局影响最大。</p>`;
+    return text;
+}
+
+function generatePoem(mingju, bazi){
+    const riWX=mingju.riWX;
+    const bs=mingju.bodyStrength;
+    const poems={
+        "木":["青松立岩上，风雪亦从容。","根深枝叶茂，自有凤凰栖。","春来万物发，秋去硕果收。"],
+        "火":["旭日东升照九州，光芒万丈志未休。","丹心一片照乾坤，烈焰焚情化真金。","星火燎原势莫挡，燎原之后是丰年。"],
+        "土":["厚德载万物，稳立天地间。","千山万水过，此处是吾乡。","积土成山岳，积水成江海。"],
+        "金":["宝剑锋从磨砺出，梅花香自苦寒来。","千锤百炼始成钢，一朝出鞘震四方。","白虹贯日气如虹，铁骨铮铮立苍穹。"],
+        "水":["海纳百川容乃大，壁立千仞无欲刚。","上善若水任方圆，润物无声德自全。","大浪淘沙始见金，风正一帆悬。"]
+    };
+    const arr=poems[riWX]||poems["木"];
+    let text='<div class=\'poem\'>';
+    arr.forEach(line=>{
+        text+=`<p>${line}</p>`;
+    });
+    text+=`</div>`;
+    return text;
+}
+
+// ============================================================
+// 罗盘渲染
+// ============================================================
+function renderCompass(gua){
+    const outer=document.getElementById("outerRing");
+    const bagua=document.getElementById("baguaRing");
+    const inner=document.getElementById("innerRing");
+    const center=document.getElementById("centerSymbol");
+    outer.innerHTML=""; bagua.innerHTML=""; inner.innerHTML="";
+
+    const ganzhi=[...TG,...DZ];
+    for(let i=0;i<24;i++){
+        const el=document.createElement("div"); el.className="ganzhi-mark";
+        el.textContent=ganzhi[i%22]||"";
+        const a=(i*15-90)*Math.PI/180;
+        el.style.left=(50+44.7*Math.cos(a))+"%";
+        el.style.top=(50+44.7*Math.sin(a))+"%";
+        el.style.transform="translate(-50%,-50%)";
+        outer.appendChild(el);
+    }
+
+    const BG=[
+        {n:"乾",s:"☰",na:"天"},{n:"兑",s:"☱",na:"泽"},
+        {n:"离",s:"☲",na:"火"},{n:"震",s:"☳",na:"雷"},
+        {n:"巽",s:"☴",na:"风"},{n:"坎",s:"☵",na:"水"},
+        {n:"艮",s:"☶",na:"山"},{n:"坤",s:"☷",na:"地"}
+    ];
+    BG.forEach((bg,i)=>{
+        const a=(i*45-90)*Math.PI/180;
+        const sym=document.createElement("div"); sym.className="bagua-symbol";
+        sym.textContent=bg.s;
+        sym.style.left=(50+43.3*Math.cos(a))+"%";
+        sym.style.top=(50+43.3*Math.sin(a))+"%";
+        sym.style.transform="translate(-50%,-50%)";
+        bagua.appendChild(sym);
+        const nm=document.createElement("div"); nm.className="bagua-name";
+        nm.textContent=bg.n;
+        nm.style.left=(50+35*Math.cos(a))+"%";
+        nm.style.top=(50+35*Math.sin(a))+"%";
+        nm.style.transform="translate(-50%,-50%)";
+        bagua.appendChild(nm);
+    });
+
+    const dirs=["北","东北","东","东南","南","西南","西","西北"];
+    for(let i=0;i<8;i++){
+        const a=(i*45-90)*Math.PI/180;
+        const el=document.createElement("div"); el.className="ganzhi-mark";
+        el.textContent=dirs[i]; el.style.fontSize="0.7em"; el.style.color="#a08050";
+        el.style.left=(50+37.5*Math.cos(a))+"%";
+        el.style.top=(50+37.5*Math.sin(a))+"%";
+        el.style.transform="translate(-50%,-50%)";
+        inner.appendChild(el);
+    }
+    center.textContent=gua.s;
+}
+
+// ============================================================
+// 结果显示
+// ============================================================
+function showResult(bazi, gua, mingju, dayun){
+    const panel=document.getElementById("resultPanel");
+    const sections=getDetailedAnalysis(bazi, mingju, document.getElementById("gender").value, dayun);
+
+    let html=`<h2>📜 命理推算结果</h2>`;
+    html+=`<div class="bagua-result" style="text-align:center;margin:20px 0;padding:20px;background:rgba(212,175,55,0.06);border-radius:10px;border:1px solid rgba(212,175,55,0.15);">
+        <div style="font-size:3em;color:#d4af37;margin-bottom:10px;">${gua.s}</div>
+        <div style="font-size:1.3em;color:#c0a060;margin-bottom:5px;">${gua.n}卦 · ${gua.na} · ${gua.me}</div>
+        <div style="color:#888;font-size:0.9em;">本命卦象：象征${gua.na}，代表${gua.me}</div>
+    </div>`;
+
+    sections.forEach(sec=>{
+        html+=`<div class="divider"></div>`;
+        html+=`<h3 class="section-title">${sec.title}</h3>`;
+        if(sec.isPoem){
+            html+=sec.html;
+        }else{
+            html+=`<div class="fortune-block" style="border-left:none;">${sec.html}</div>`;
+        }
+    });
+
+    panel.innerHTML=html;
+}
+
+// ============================================================
+// 事件
+// ============================================================
+document.getElementById("divineForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    const year=parseInt(document.getElementById("birthYear").value);
+    const month=parseInt(document.getElementById("birthMonth").value);
+    const day=parseInt(document.getElementById("birthDay").value);
+    const hour=parseInt(document.getElementById("birthHour").value);
+    const gender=document.getElementById("gender").value;
+
+    if(new Date(year,month-1,day).getMonth()!==month-1){alert("请输入有效日期！");return;}
+
+    document.getElementById("inputPanel").style.display="none";
+    document.getElementById("divining").classList.add("show");
+    setTimeout(()=>{
+        document.getElementById("spinOuter").classList.add("spin");
+        document.getElementById("spinBagua").classList.add("spin");
+        document.getElementById("spinInner").classList.add("spin");
+    },100);
+
+    const yearGZ=getYearGZ(year);
+    const monthGZ=getMonthGZ(year,month);
+    const dayGZ=getDayGZ(year,month,day);
+    const hourGZ=getHourGZ(dayGZ.gan,hour);
+    const bazi={year:yearGZ,month:monthGZ,day:dayGZ,hour:hourGZ};
+
+    const guaIdx=(year.toString().split("").reduce((a,b)=>a+parseInt(b),0)+month+day)%8;
+    const BG=[{n:"乾",s:"☰",na:"天",me:"刚健中正"},{n:"兑",s:"☱",na:"泽",me:"和悦喜悦"},{n:"离",s:"☲",na:"火",me:"光明依附"},{n:"震",s:"☳",na:"雷",me:"震动奋起"},{n:"巽",s:"☴",na:"风",me:"随顺谦逊"},{n:"坎",s:"☵",na:"水",me:"险陷智慧"},{n:"艮",s:"☶",na:"山",me:"静止笃实"},{n:"坤",s:"☷",na:"地",me:"柔顺包容"}];
+    const gua=BG[guaIdx];
+
+    const mingju=analyzeMingju(bazi);
+    const dayun=getDayun(yearGZ,monthGZ,gender);
+
+    setTimeout(()=>{
+        document.getElementById("divining").classList.remove("show");
+        document.getElementById("compassArea").classList.add("show");
+        document.getElementById("resultPanel").classList.add("show");
+        renderCompass(gua);
+        document.getElementById("outerRing").classList.add("spin");
+        document.getElementById("baguaRing").classList.add("spin");
+        document.getElementById("innerRing").classList.add("spin");
+        document.getElementById("needle").classList.add("spin");
+        showResult(bazi,gua,mingju,dayun);
+        document.getElementById("compassArea").scrollIntoView({behavior:"smooth"});
+    },4000);
+});
+</script>
+</body>
+</html>
